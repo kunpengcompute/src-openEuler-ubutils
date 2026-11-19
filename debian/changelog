@@ -1,6 +1,6 @@
 ubutils (1.0.2-3) UNRELEASED; urgency=medium
 
- * Mark changelog entries as UNRELEASED
+  * Mark changelog entries as UNRELEASED
 
  -- qiushengming <qiushengming1@huawei.com>  Thu, 5 Nov 2026 16:20:01 +0800
 
