@@ -1,0 +1,120 @@
+Subject: [PATCH 3/3] ubutils: Fix slice counts, register decoding and read lengths
+
+Source: src-openeuler/ubutils@7432690172405e80ad2422761a68f7e9cac8bb04
+
+diff --git a/include/lsub-regs.h b/include/lsub-regs.h
+index 032de3e..2f4a046 100644
+--- a/include/lsub-regs.h
++++ b/include/lsub-regs.h
+@@ -133,5 +133,5 @@
+ #define PDR_CTRL UB_ADDR_TO_POS(0x1)
+ #define PDR_STA UB_ADDR_TO_POS(0x6)
+-#define PDR_LEN 0x10
++#define PDR_LEN 0xA
+ /* PORT_CAP14_EYE MONITOR */
+ #define PEM_CAP UB_ADDR_TO_POS(0x1)
+diff --git a/include/ubutils.h b/include/ubutils.h
+index 6cb10bc..90686f4 100644
+--- a/include/ubutils.h
++++ b/include/ubutils.h
+@@ -195,7 +195,7 @@ struct lsub_cmd_param {
+     uint8_t cfg1_slice[MAX_SLICE];
+     uint8_t port_slice[MAX_SLICE];
+-    uint8_t cfg0_slice_count;
+-    uint8_t cfg1_slice_count;
+-    uint8_t port_slice_count;
++    uint16_t cfg0_slice_count;
++    uint16_t cfg1_slice_count;
++    uint16_t port_slice_count;
+ };
+
+diff --git a/lib/sysfs.c b/lib/sysfs.c
+index a56ec86..c80dc85 100644
+--- a/lib/sysfs.c
++++ b/lib/sysfs.c
+@@ -327,5 +327,5 @@ static int sysfs_get_string(struct ub_entity *uent, const char *object, char *bu
+     }
+
+-    if ((n = read(fd, buf, OBJBUFSIZE)) >= 0) {
++    if ((n = read(fd, buf, OBJBUFSIZE - 1)) >= 0) {
+         buf[n] = '\0';
+         close(fd);
+diff --git a/lsub/cfg0/err_record.c b/lsub/cfg0/err_record.c
+index 72242fa..1bba203 100644
+--- a/lsub/cfg0/err_record.c
++++ b/lsub/cfg0/err_record.c
+@@ -167,6 +167,6 @@ static void ctb_err_sev(uint8_t *data, char *display_buf)
+     btmp0 = to_1bit(data, CFG_BIT20);
+     btmp1 = to_1bit(data, CFG_BIT21);
+-    btmp2 = to_1bit(data, CFG_BIT22);
+-    btmp3 = to_1bit(data, CFG_BIT23);
++    btmp2 = to_1bit(data, CFG_BIT23);
++    btmp3 = to_1bit(data, CFG_BIT27);
+
+     sprintf(display_buf,
+diff --git a/lsub/cfg1/int_type2.c b/lsub/cfg1/int_type2.c
+index dd6b0aa..3fef1c4 100644
+--- a/lsub/cfg1/int_type2.c
++++ b/lsub/cfg1/int_type2.c
+@@ -64,5 +64,5 @@ void cfg1_int_type2_cap(uint8_t *data, uint32_t data_len)
+     off += sprintf(cfg1_info->display_buf + off,
+         "\n\t\t\tMax Index of Interrupt Vector: %u"
+-        "\n\t\t\tMax Index of Interrupt Address: 0x%lx"
++        "\n\t\t\tMax Index of Interrupt Address: %u"
+         "\n\t\t\tInterrupt Vector Table Start Address: 0x%lx"
+         "\n\t\t\tInterrupt Address Table Start Address: 0x%lx"
+diff --git a/lsub/port/cap1_link.c b/lsub/port/cap1_link.c
+index b3c5078..358869c 100644
+--- a/lsub/port/cap1_link.c
++++ b/lsub/port/cap1_link.c
+@@ -713,5 +713,5 @@ void port_cap1_link(uint8_t *data, uint32_t data_len)
+     printf("%s", port_info->display_buf);
+
+-    if (data_len < PORT_CAP0_LINK_LEN) {
++    if (data_len < PORT_CAP0_LINK_LEN * CFG_DWORD_LEN) {
+         return;
+     }
+diff --git a/lsub/port/cap20_lmsm_st.c b/lsub/port/cap20_lmsm_st.c
+index a83f6ed..214bd1a 100644
+--- a/lsub/port/cap20_lmsm_st.c
++++ b/lsub/port/cap20_lmsm_st.c
+@@ -24,5 +24,5 @@ void port_cap20_lmsm_st(uint8_t *data, uint32_t data_len)
+     printf("%s", port_info->display_buf);
+
+-    if (data_len < PLMSM_ST_LEN) {
++    if (data_len < PLMSM_ST_LEN * CFG_DWORD_LEN) {
+         return;
+     }
+diff --git a/lsub/port/cap21_port_err_record.c b/lsub/port/cap21_port_err_record.c
+index 58ae088..1891b64 100644
+--- a/lsub/port/cap21_port_err_record.c
++++ b/lsub/port/cap21_port_err_record.c
+@@ -191,5 +191,5 @@ void port_cap21_err_record(uint8_t *data, uint32_t data_len)
+     printf("%s", port_info->display_buf);
+
+-    if (data_len < PORT_ERR_RECORD_LEN) {
++    if (data_len < PORT_ERR_RECORD_LEN * CFG_DWORD_LEN) {
+         return;
+     }
+diff --git a/lsub/port/cap2_link_log.c b/lsub/port/cap2_link_log.c
+index a58824e..9932432 100644
+--- a/lsub/port/cap2_link_log.c
++++ b/lsub/port/cap2_link_log.c
+@@ -30,5 +30,5 @@ void port_cap2_link_log(uint8_t *data, uint32_t data_len)
+     printf("%s", port_info->display_buf);
+
+-    if (data_len < PLL_LEN) {
++    if (data_len < PLL_LEN * CFG_DWORD_LEN) {
+         return;
+     }
+diff --git a/lsub/port/capx_data_rate.c b/lsub/port/capx_data_rate.c
+index abc276f..b705c63 100644
+--- a/lsub/port/capx_data_rate.c
++++ b/lsub/port/capx_data_rate.c
+@@ -105,5 +105,5 @@ void port_capx_data_rate(uint8_t *data, uint32_t data_len)
+     printf("%s", port_info->display_buf);
+
+-    if (data_len < PDR_LEN) {
++    if (data_len < PDR_LEN * CFG_DWORD_LEN) {
+         return;
+     }

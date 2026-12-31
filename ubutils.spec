@@ -1,10 +1,13 @@
 Summary: Implementation of ubutils
 Name: ubutils
 Version: 1.0.2
-Release: 1%{?dist}
+Release: 10%{?dist}
 License: MIT
 URL: https://atomgit.com/openeuler/ubutils
 Source0: %{name}-%{version}.tar.gz
+Patch1:  0001-ubutils-update-diagnostics-and-ID-matching.patch
+Patch2:  0002-ubutils-add-new-device-IDs.patch
+Patch3:  0003-ubutils-fix-slice-and-register-handling.patch
 
 BuildRequires: cmake
 BuildRequires: gcc-c++
@@ -27,7 +30,7 @@ This package is required to develop alternate clients for ubutils.
 Ubutils is the basic debug tool of ubus, including setub and lsub.
 
 %prep
-%setup -q -n ubutils-%{version}
+%autosetup -p1 -n ubutils-%{version}
 
 %build
 rm -rf build
@@ -67,5 +70,8 @@ install -Dpm 0644 setub.8 %{buildroot}%{_mandir}/man8/setub.8
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 qiushengming <qiushengming1@huawei.com> - 1.0.2-10
+- Backport SP5 diagnostics, device IDs and reliability fixes as patches.
+
 * Tue Oct 13 2026 zhangxinghao <zhangxinghao@kunlunit.com> - 1.0.2-1
 - Init module.
